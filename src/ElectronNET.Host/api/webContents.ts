@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { randomUUID } from "crypto";
 import type { Socket } from "net";
 import { BrowserWindow, BrowserView } from "electron";
 
@@ -31,6 +32,20 @@ const reservedSavePaths = new Set<string>();
 // The session each Electron.NET id registered download events on. Kept independently of
 // the window, so registrations can still be removed after the window is gone.
 const downloadRegistrations = new Map<number, Electron.Session>();
+
+// Electron permits only the last listener for each webRequest event on a session.
+// Track the active .NET owner and filter so it can be removed without touching a
+// newer registration or another webRequest event on the same session.
+type WebRequestRegistration = { id: number; filter: Electron.WebRequestFilter };
+const webRequestRegistrations = new WeakMap<
+  Electron.Session,
+  Map<string, WebRequestRegistration>
+>();
+const webRequestSessionsByRegistration = new Map<string, Electron.Session>();
+
+function webRequestRegistrationKey(id: number, method: string): string {
+  return `${id}:${method}`;
+}
 
 // Windows and macOS volumes are case-insensitive by default: "report.txt" and
 // "REPORT.txt" are the same file there.
@@ -367,21 +382,29 @@ export = (socket: Socket) => {
     electronSocket.emit("webContents-getPrinters-completed", printers);
   });
 
-  socket.on("webContents-print", async (id, options = {}) => {
-    await getWindowById(id).webContents.print(options);
-    electronSocket.emit("webContents-print-completed", true);
+  socket.on("webContents-print", (id, options = {}, guid) => {
+    try {
+      const webContents = getWindowById(id).webContents;
+      const printOptions = options && typeof options === "object" ? options : {};
+
+      // Electron's print() returns void; its callback is the authoritative result.
+      webContents.print(printOptions, (success) => {
+        electronSocket.emit("webContents-print-completed" + guid, Boolean(success));
+      });
+    } catch (error) {
+      electronSocket.emit("webContents-print-completed" + guid, false);
+    }
   });
 
-  socket.on("webContents-printToPDF", async (id, options = {}, path) => {
-    const buffer = await getWindowById(id).webContents.printToPDF(options);
-
-    fs.writeFile(path, buffer, (error) => {
-      if (error) {
-        electronSocket.emit("webContents-printToPDF-completed", false);
-      } else {
-        electronSocket.emit("webContents-printToPDF-completed", true);
-      }
-    });
+  socket.on("webContents-printToPDF", async (id, options = {}, path, guid) => {
+    try {
+      const buffer = await getWindowById(id).webContents.printToPDF(options);
+      fs.writeFile(path, buffer, (error) => {
+        electronSocket.emit("webContents-printToPDF-completed" + guid, !error);
+      });
+    } catch (error) {
+      electronSocket.emit("webContents-printToPDF-completed" + guid, false);
+    }
   });
 
   socket.on(
@@ -588,24 +611,98 @@ export = (socket: Socket) => {
   );
 
   socket.on(
-    "register-webContents-session-webRequest-onBeforeRequest",
-    (id, filter) => {
-      const browserWindow = getWindowById(id);
-      const session = browserWindow.webContents.session;
+    "register-webContents-session-webRequest",
+    (id: number, method: string, filter: Electron.WebRequestFilter = {}) => {
+      const session = getWindowById(id).webContents.session;
+      filter = filter ?? {};
+      const supportedMethods = new Set([
+        "onBeforeRequest",
+        "onBeforeSendHeaders",
+        "onSendHeaders",
+        "onHeadersReceived",
+        "onResponseStarted",
+        "onBeforeRedirect",
+        "onCompleted",
+        "onErrorOccurred",
+      ]);
+      if (!supportedMethods.has(method)) {
+        console.warn(`Electron.NET ignored unsupported webRequest method: ${method}`);
+        return;
+      }
 
-      session.webRequest.onBeforeRequest(filter, (details, callback) => {
-        socket.emit(
-          `webContents-session-webRequest-onBeforeRequest${id}`,
-          details,
+      const registrations =
+        webRequestRegistrations.get(session) ?? new Map<string, WebRequestRegistration>();
+      const previous = registrations.get(method);
+      if (previous) {
+        webRequestSessionsByRegistration.delete(
+          webRequestRegistrationKey(previous.id, method),
         );
-        // Listen for a response from C# to continue the request
-        electronSocket.once(
-          `webContents-session-webRequest-onBeforeRequest-response${id}`,
-          (response) => {
-            callback(response);
-          },
-        );
-      });
+      }
+      registrations.set(method, { id, filter });
+      webRequestRegistrations.set(session, registrations);
+      webRequestSessionsByRegistration.set(
+        webRequestRegistrationKey(id, method),
+        session,
+      );
+
+      const callbackMethods = new Set([
+        "onBeforeRequest",
+        "onBeforeSendHeaders",
+        "onHeadersReceived",
+      ]);
+      const listener = (details: unknown, callback?: (response: unknown) => void) => {
+        if (callback && callbackMethods.has(method)) {
+          const requestId = randomUUID();
+          const responseEvent =
+            `webContents-session-webRequest-${method}-response${id}-${requestId}`;
+          let completed = false;
+          const responseListener = (response: unknown) => {
+            if (completed) return;
+            completed = true;
+            clearTimeout(timeout);
+            callback(response && typeof response === "object" ? response : {});
+          };
+          const timeout = setTimeout(() => {
+            if (!completed) {
+              completed = true;
+              electronSocket.off(responseEvent, responseListener);
+              callback({}); // Fail open rather than stall a network request.
+            }
+          }, 30000);
+
+          electronSocket.once(responseEvent, responseListener);
+
+          socket.emit(
+            `webContents-session-webRequest-${method}${id}`,
+            { requestId, details },
+          );
+        } else {
+          socket.emit(`webContents-session-webRequest-${method}${id}`, details);
+        }
+      };
+
+      // A new listener replaces the previous listener for this session/event, just
+      // as Electron's WebRequest contract specifies.
+      (session.webRequest as any)[method](filter, listener);
+    },
+  );
+
+  socket.on(
+    "unregister-webContents-session-webRequest",
+    (id: number, method: string) => {
+      const key = webRequestRegistrationKey(id, method);
+      const session = webRequestSessionsByRegistration.get(key);
+      webRequestSessionsByRegistration.delete(key);
+      if (!session) return;
+
+      const registrations = webRequestRegistrations.get(session);
+      const current = registrations?.get(method);
+      if (current?.id !== id) return;
+
+      // Passing a null listener unsubscribes; retain the registered filter for the
+      // overload signature required by Electron's WebRequest methods.
+      (session.webRequest as any)[method](current.filter, null);
+      registrations.delete(method);
     },
   );
 

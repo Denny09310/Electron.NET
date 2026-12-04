@@ -12,7 +12,7 @@ namespace ElectronNET.API
     internal class Events
     {
         private static Events _events;
-        private static readonly object SyncRoot = new();
+        private static readonly object _syncRoot = new();
         private readonly TextInfo _textInfo = new CultureInfo("en-US", false).TextInfo;
 
         private Events()
@@ -25,7 +25,7 @@ namespace ElectronNET.API
             {
                 if (_events == null)
                 {
-                    lock (SyncRoot)
+                    lock (_syncRoot)
                     {
                         if (_events == null)
                         {

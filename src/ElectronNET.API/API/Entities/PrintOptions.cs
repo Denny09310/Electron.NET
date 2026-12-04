@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace ElectronNET.API.Entities
 {
     /// <summary>
     /// Print dpi
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class PrintDpi
     {
         /// <summary>
@@ -20,7 +22,7 @@ namespace ElectronNET.API.Entities
     /// <summary>
     /// The page range to print
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class PrintPageRange
     {
         /// <summary>
@@ -37,7 +39,7 @@ namespace ElectronNET.API.Entities
     /// <summary>
     /// Print options
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class PrintOptions
     {
         /// <summary>
@@ -58,7 +60,8 @@ namespace ElectronNET.API.Entities
         /// <summary>
         /// Gets or sets a value indicating whether the page will be printed in color.
         /// </summary>
-        public bool Color { get; set; }
+        [System.ComponentModel.DefaultValue(true)]
+        public bool Color { get; set; } = true;
 
         /// <summary>
         /// Gets or sets the margins for the print job. Use MarginType plus top/bottom/left/right for custom.
@@ -74,17 +77,20 @@ namespace ElectronNET.API.Entities
         /// <summary>
         /// Gets or sets the scale factor of the web page.
         /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public float ScaleFactor { get; set; }
 
         /// <summary>
         /// Gets or sets the number of pages to print per sheet.
         /// </summary>
-        public int PagesPerSheet { get; set; }
+        [System.ComponentModel.DefaultValue(1)]
+        public int PagesPerSheet { get; set; } = 1;
 
         /// <summary>
         /// Gets or sets the number of copies to print.
         /// </summary>
-        public int Copies { get; set; }
+        [System.ComponentModel.DefaultValue(1)]
+        public int Copies { get; set; } = 1;
 
         /// <summary>
         /// Gets or sets a value indicating whether pages should be collated.
@@ -121,5 +127,11 @@ namespace ElectronNET.API.Entities
         /// or an object. For webContents.print, custom sizes use microns (Chromium validates width_microns/height_microns).
         /// </summary>
         public PageSize PageSize { get; set; }
+
+        /// <summary>
+        /// Whether to use the selected printer's default page size. This cannot be
+        /// combined with PageSize. When null, Electron applies its default (false).
+        /// </summary>
+        public bool? UsePrinterDefaultPageSize { get; set; }
     }
 }

@@ -227,13 +227,30 @@ public class WebContents : ApiBase
     /// </summary>
     /// <param name="options"></param>
     /// <returns>success</returns>
-    public Task<bool> PrintAsync(PrintOptions options) => this.InvokeAsync<bool>(options);
+    public Task<bool> PrintAsync(PrintOptions options) => PrintAsyncCore(options ?? new PrintOptions());
 
     /// <summary>
     /// Prints window's web page.
     /// </summary>
     /// <returns>success</returns>
-    public Task<bool> PrintAsync() => this.InvokeAsync<bool>(string.Empty);
+    public Task<bool> PrintAsync() => PrintAsyncCore(new PrintOptions());
+
+    private Task<bool> PrintAsyncCore(PrintOptions options)
+    {
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requestId = Guid.NewGuid().ToString("N");
+        BridgeConnector.Socket.Once<bool>("webContents-print-completed" + requestId, result => { completion.TrySetResult(result); });
+        BridgeConnector.Socket.Emit("webContents-print", Id, options, requestId);
+
+        var responseEvent = "webContents-print-completed" + requestId;
+        _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ =>
+        {
+            if (completion.TrySetException(new TimeoutException("Electron did not return a print result within 30 seconds.")))
+                BridgeConnector.Socket.Off(responseEvent);
+        }, TaskScheduler.Default);
+
+        return completion.Task;
+    }
 
     /// <summary>
     /// Prints window's web page as PDF with Chromium's preview printing custom
@@ -246,20 +263,19 @@ public class WebContents : ApiBase
     /// <returns>success</returns>
     public Task<bool> PrintToPDFAsync(string path, PrintToPDFOptions options = null)
     {
-        var tcs = new TaskCompletionSource<bool>();
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requestId = Guid.NewGuid().ToString("N");
+        BridgeConnector.Socket.Once<bool>("webContents-printToPDF-completed" + requestId, result => { completion.TrySetResult(result); });
+        BridgeConnector.Socket.Emit("webContents-printToPDF", Id, options ?? new PrintToPDFOptions(), path, requestId);
 
-        BridgeConnector.Socket.Once<bool>("webContents-printToPDF-completed", tcs.SetResult);
-
-        if (options == null)
+        var responseEvent = "webContents-printToPDF-completed" + requestId;
+        _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ =>
         {
-            BridgeConnector.Socket.Emit("webContents-printToPDF", Id, "", path);
-        }
-        else
-        {
-            BridgeConnector.Socket.Emit("webContents-printToPDF", Id, options, path);
-        }
+            if (completion.TrySetException(new TimeoutException("Electron did not return a PDF print result within 30 seconds.")))
+                BridgeConnector.Socket.Off(responseEvent);
+        }, TaskScheduler.Default);
 
-        return tcs.Task;
+        return completion.Task;
     }
 
     /// <summary>

@@ -6,7 +6,7 @@ namespace ElectronNET.API.Entities;
 /// <summary>
 /// 
 /// </summary>
-/// <remarks>Up-to-date with Electron API 39.2</remarks>
+/// <remarks>Up-to-date with Electron API 41</remarks>
 public class PrintToPDFOptions
 {
     /// <summary>
@@ -76,5 +76,5 @@ public class PrintToPDFOptions
     /// </summary>
     public bool GenerateDocumentOutline { get; set; } = false;
 
-    public Margins Margins { get; set; }
+    public PrintToPDFMargins Margins { get; set; }
 }
