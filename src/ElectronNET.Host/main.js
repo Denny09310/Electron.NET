@@ -1,4 +1,4 @@
-﻿const { app } = require('electron');
+const { app } = require('electron');
 const { BrowserWindow } = require('electron');
 const { createServer } = require('http');
 const { randomUUID } = require('crypto');
@@ -11,6 +11,7 @@ const { imageSize } = require('image-size');
 
 let io, server, browserWindows, ipc, apiProcess, loadURL;
 let appApi, menu, dialogApi, notification, tray, webContents;
+let crashReporterApi, protocolApi;
 let globalShortcut, shellApi, screen, clipboard, autoUpdater;
 let commandLine, browserView, webContentsView;
 let powerMonitor;
@@ -422,6 +423,8 @@ function startSocketApiBridge(port) {
         if (nativeTheme === undefined) nativeTheme = require('./api/nativeTheme')(socket);
         if (dock === undefined) dock = require('./api/dock')(socket);
         if (processInfo === undefined) processInfo = require('./api/process')(socket);
+        if (crashReporterApi === undefined) crashReporterApi = require('./api/crashReporter')(socket);
+        if (protocolApi === undefined) protocolApi = require('./api/protocol')(socket);
 
         socket.on('register-app-open-file', (id) => {
             global['electronsocket'] = socket;

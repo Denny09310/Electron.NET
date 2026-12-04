@@ -1,4 +1,4 @@
-﻿namespace ElectronNET.API
+namespace ElectronNET.API
 {
     /// <summary>
     /// The Electron.NET API
@@ -36,6 +36,23 @@
             {
                 return AutoUpdater.Instance;
             }
+        }
+
+        /// <summary>
+        /// Register custom URL protocol handlers. Privileged scheme registration must be
+        /// performed in custom_main.js before Electron's ready event.
+        /// </summary>
+        public static Protocol Protocol
+        {
+            get { return Protocol.Instance; }
+        }
+
+        /// <summary>
+        /// Collect and manage native crash reports in the Electron main process.
+        /// </summary>
+        public static CrashReporter CrashReporter
+        {
+            get { return CrashReporter.Instance; }
         }
 
         /// <summary>
