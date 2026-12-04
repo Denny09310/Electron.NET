@@ -42,6 +42,10 @@ namespace ElectronNET.IntegrationTests
                     Show = false,
                     Width = 800,
                     Height = 600,
+                    WebPreferences = new WebPreferences
+                    {
+                        Preload = Path.Combine(AppContext.BaseDirectory, "integration-test-preload.js"),
+                    },
                 }, "about:blank");
 
                 await this.MainWindow.WebContents.Session.ClearCacheAsync();

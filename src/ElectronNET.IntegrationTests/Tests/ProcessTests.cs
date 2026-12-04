@@ -13,9 +13,9 @@ namespace ElectronNET.IntegrationTests.Tests
         [IntegrationFact]
         public async Task Process_info_is_accessible()
         {
-            // Use renderer to fetch process info and round-trip
-            var execPath = await Electron.WindowManager.CreateWindowAsync(new API.Entities.BrowserWindowOptions { Show = false }, "about:blank");
-            var result = await execPath.WebContents.ExecuteJavaScriptAsync<string>("process.execPath && process.platform ? 'ok' : 'fail'");
+            // Read only the process details exposed by the test preload.
+            var result = await this.MainWindow.WebContents.ExecuteJavaScriptAsync<string>(
+                "window.electronTest.getRuntimeInfo().execPath && window.electronTest.getRuntimeInfo().platform ? 'ok' : 'fail'");
             result.Should().Be("ok");
         }
 
