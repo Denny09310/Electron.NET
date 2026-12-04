@@ -15,16 +15,15 @@ const webContentsViewApi = (socket: Socket) => {
   socket.on("createWebContentsView", (options) => {
     options = options || {};
 
-    if (!hasOwnChildren(options, "webPreferences", "nodeIntegration")) {
-      options = {
-        ...options,
-        webPreferences: {
-          ...(options.webPreferences || {}),
-          nodeIntegration: true,
-          contextIsolation: false,
-        },
-      };
-    }
+    // Match Electron's secure renderer defaults while preserving explicit overrides.
+    options = {
+      ...options,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        ...(options.webPreferences || {}),
+      },
+    };
 
     const { proxy, proxyCredentials, ...viewOptions } = options;
     const view = new WebContentsView(viewOptions);
@@ -85,16 +84,6 @@ const webContentsViewApi = (socket: Socket) => {
     }
   });
 
-  function hasOwnChildren(obj, ...childNames) {
-    for (let i = 0; i < childNames.length; i++) {
-      if (!obj || !obj.hasOwnProperty(childNames[i])) {
-        return false;
-      }
-      obj = obj[childNames[i]];
-    }
-
-    return true;
-  }
 };
 
 const webContentsViewMediateService = (id: number): WebContentsView => {

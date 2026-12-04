@@ -10,16 +10,15 @@ const webContentsViewApi = (socket) => {
     electronSocket = socket;
     socket.on("createWebContentsView", (options) => {
         options = options || {};
-        if (!hasOwnChildren(options, "webPreferences", "nodeIntegration")) {
-            options = {
-                ...options,
-                webPreferences: {
-                    ...(options.webPreferences || {}),
-                    nodeIntegration: true,
-                    contextIsolation: false,
-                },
-            };
-        }
+        // Match Electron's secure renderer defaults while preserving explicit overrides.
+        options = {
+            ...options,
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true,
+                ...(options.webPreferences || {}),
+            },
+        };
         const { proxy, proxyCredentials, ...viewOptions } = options;
         const view = new electron_1.WebContentsView(viewOptions);
         // Ids must stay unique even after views were destroyed and removed from the registry.
@@ -65,15 +64,6 @@ const webContentsViewApi = (socket) => {
             view.setBorderRadius(radius);
         }
     });
-    function hasOwnChildren(obj, ...childNames) {
-        for (let i = 0; i < childNames.length; i++) {
-            if (!obj || !obj.hasOwnProperty(childNames[i])) {
-                return false;
-            }
-            obj = obj[childNames[i]];
-        }
-        return true;
-    }
 };
 exports.webContentsViewApi = webContentsViewApi;
 const webContentsViewMediateService = (id) => {

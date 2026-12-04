@@ -17,10 +17,12 @@ namespace ElectronNET.API.Entities
         public bool DevTools { get; set; } = true;
 
         /// <summary>
-        /// Whether node integration is enabled. Required to enable IPC. Default is true.
+        /// Whether Node.js integration is enabled in the renderer. Defaults to false.
+        /// For renderer IPC, expose a narrow API from a preload script instead of
+        /// enabling Node.js integration in the page.
         /// </summary>
-        [DefaultValue(true)]
-        public bool NodeIntegration { get; set; } = true;
+        [DefaultValue(false)]
+        public bool NodeIntegration { get; set; } = false;
 
         /// <summary>
         /// Whether node integration is enabled in web workers. Default is false.
@@ -186,21 +188,13 @@ namespace ElectronNET.API.Entities
         public bool Offscreen { get; set; }
 
         /// <summary>
-        /// Whether to run Electron APIs and the specified preload script in a separate
-        /// JavaScript context. Defaults to false. The context that the preload script runs
-        /// in will still have full access to the document and window globals but it will
-        /// use its own set of JavaScript builtins (Array, Object, JSON, etc.) and will be
-        /// isolated from any changes made to the global environment by the loaded page.The
-        /// Electron API will only be available in the preload script and not the loaded
-        /// page. This option should be used when loading potentially untrusted remote
-        /// content to ensure the loaded content cannot tamper with the preload script and
-        /// any Electron APIs being used. This option uses the same technique used by . You
-        /// can access this context in the dev tools by selecting the 'Electron Isolated
-        /// Context' entry in the combo box at the top of the Console tab. This option is
-        /// currently experimental and may change or be removed in future Electron releases.
+        /// Whether Electron APIs and the preload script run in an isolated JavaScript
+        /// context. The preload script retains access to the document and window globals,
+        /// but its built-ins and globals are isolated from the loaded page. Defaults to true.
+        /// This is recommended when loading potentially untrusted remote content.
         /// </summary>
-        [DefaultValue(false)]
-        public bool ContextIsolation { get; set; } = false;
+        [DefaultValue(true)]
+        public bool ContextIsolation { get; set; } = true;
 
         /// <summary>
         /// Whether to use native window.open(). Defaults to false. This option is currently experimental.

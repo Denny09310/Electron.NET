@@ -215,23 +215,16 @@ module.exports = (socket, app) => {
         return true;
     };
     function createWindow(options, loadUrl, createdEventName) {
-        if (options.webPreferences &&
-            !("nodeIntegration" in options.webPreferences)) {
-            options = {
-                ...options,
-                webPreferences: {
-                    ...options.webPreferences,
-                    nodeIntegration: true,
-                    contextIsolation: false,
-                },
-            };
-        }
-        else if (!options.webPreferences) {
-            options = {
-                ...options,
-                webPreferences: { nodeIntegration: true, contextIsolation: false },
-            };
-        }
+        // Keep Electron's secure defaults when callers omit webPreferences.
+        // Explicit caller values still win.
+        options = {
+            ...options,
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true,
+                ...(options.webPreferences ?? {}),
+            },
+        };
         if (options.isRunningBlazor) {
             options.webPreferences["preload"] = path.join(__dirname, "..", "scripts", "blazor-preload.js");
         }

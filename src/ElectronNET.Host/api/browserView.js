@@ -10,12 +10,16 @@ let electronSocket;
 const browserViewApi = (socket) => {
     electronSocket = socket;
     socket.on("createBrowserView", (options) => {
-        if (!hasOwnChildreen(options, "webPreferences", "nodeIntegration")) {
-            options = {
-                ...options,
-                webPreferences: { nodeIntegration: true, contextIsolation: false },
-            };
-        }
+        options = options || {};
+        // Match Electron's secure renderer defaults while preserving explicit overrides.
+        options = {
+            ...options,
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true,
+                ...(options.webPreferences || {}),
+            },
+        };
         browserView = new electron_1.BrowserView(options);
         browserView["id"] = browserViews.length + 1;
         if (options.proxy) {
@@ -40,15 +44,6 @@ const browserViewApi = (socket) => {
     socket.on("browserView-setBackgroundColor", (id, color) => {
         getBrowserViewById(id).setBackgroundColor(color);
     });
-    function hasOwnChildreen(obj, ...childNames) {
-        for (let i = 0; i < childNames.length; i++) {
-            if (!obj || !obj.hasOwnProperty(childNames[i])) {
-                return false;
-            }
-            obj = obj[childNames[i]];
-        }
-        return true;
-    }
 };
 exports.browserViewApi = browserViewApi;
 const browserViewMediateService = (browserViewId) => {
