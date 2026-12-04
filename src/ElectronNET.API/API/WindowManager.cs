@@ -15,7 +15,7 @@ namespace ElectronNET.API
     public sealed class WindowManager
     {
         private static WindowManager _windowManager;
-        private static readonly object SyncRoot = new();
+        private static readonly object _syncRoot = new();
 
         internal WindowManager()
         {
@@ -28,7 +28,7 @@ namespace ElectronNET.API
             {
                 if (_windowManager == null)
                 {
-                    lock (SyncRoot)
+                    lock (_syncRoot)
                     {
                         if (_windowManager == null)
                         {

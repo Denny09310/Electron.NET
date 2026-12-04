@@ -6,7 +6,7 @@ namespace ElectronNET.API.Entities
     /// <summary>
     /// 
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class WebPreferences
     {
         /// <summary>
@@ -33,6 +33,12 @@ namespace ElectronNET.API.Entities
         public bool NodeIntegrationInSubFrames { get; set; }
 
         /// <summary>
+        /// Whether navigation is allowed to change the focused frame. Defaults to true.
+        /// </summary>
+        [DefaultValue(true)]
+        public bool FocusOnNavigation { get; set; } = true;
+
+        /// <summary>
         /// Specifies a script that will be loaded before other scripts run in the page.
         /// This script will always have access to node APIs no matter whether node
         /// integration is turned on or off.The value should be the absolute file path to
@@ -42,9 +48,11 @@ namespace ElectronNET.API.Entities
         public string Preload { get; set; }
 
         /// <summary>
-        /// If set, this will sandbox the renderer associated with the window, making it compatible with the Chromium OS-level sandbox and disabling the Node.js engine. This is not the same as the nodeIntegration option and the APIs available to the preload script are more limited. Default is true since Electron 20. The sandbox will automatically be disabled when nodeIntegration is set to true.
+        /// If set, this will sandbox the renderer associated with the window. Leave unset
+        /// to let Electron apply its version- and NodeIntegration-dependent default
+        /// (true by default since Electron 20, false when NodeIntegration is enabled).
         /// </summary>
-        public bool Sandbox { get; set; }
+        public bool? Sandbox { get; set; }
 
         /// <summary>
         /// Sets the session used by the page according to the session's partition string.
@@ -193,7 +201,7 @@ namespace ElectronNET.API.Entities
         /// isolated from any changes made to the global environment by the loaded page.The
         /// Electron API will only be available in the preload script and not the loaded
         /// page. This option should be used when loading potentially untrusted remote
-        /// content to ensure the loaded content cannot tamper with the preload script and
+        /// content to ensure the loaded page cannot tamper with the preload script and
         /// any Electron APIs being used. This option uses the same technique used by . You
         /// can access this context in the dev tools by selecting the 'Electron Isolated
         /// Context' entry in the combo box at the top of the Console tab. This option is
@@ -222,7 +230,54 @@ namespace ElectronNET.API.Entities
         public bool WebviewTag { get; set; } = false;
 
         /// <summary>
-        /// Whether to enable the remote module. Defaults to false.
+        /// Arguments appended to process.argv in the renderer process, useful for passing
+        /// small values to preload scripts.
+        /// </summary>
+        public string[] AdditionalArguments { get; set; }
+
+        /// <summary>Enables browser-style protection against consecutive JavaScript dialogs. Defaults to false.</summary>
+        public bool SafeDialogs { get; set; }
+
+        /// <summary>Message displayed when consecutive-dialog protection is triggered.</summary>
+        public string SafeDialogsMessage { get; set; }
+
+        /// <summary>Disables JavaScript dialogs completely. Defaults to false.</summary>
+        public bool DisableDialogs { get; set; }
+
+        /// <summary>Whether dragging and dropping a file or link onto the page causes navigation. Defaults to false.</summary>
+        public bool NavigateOnDragDrop { get; set; }
+
+        /// <summary>
+        /// Autoplay policy: no-user-gesture-required, user-gesture-required, or
+        /// document-user-activation-required. Defaults to no-user-gesture-required.
+        /// </summary>
+        [DefaultValue("no-user-gesture-required")]
+        public string AutoplayPolicy { get; set; } = "no-user-gesture-required";
+
+        /// <summary>Prevents the window from resizing when entering HTML fullscreen. Defaults to false.</summary>
+        public bool DisableHtmlFullscreenWindowResize { get; set; }
+
+        /// <summary>Alternative title exposed to accessibility tools such as screen readers.</summary>
+        public string AccessibleTitle { get; set; }
+
+        /// <summary>Whether to enable the built-in spellchecker. Defaults to true.</summary>
+        [DefaultValue(true)]
+        public bool Spellcheck { get; set; } = true;
+
+        /// <summary>Whether to enable the WebSQL API. Defaults to true in Electron 41.</summary>
+        [DefaultValue(true)]
+        public bool EnableWebSQL { get; set; } = true;
+
+        /// <summary>
+        /// V8 code caching policy: none, code, bypassHeatCheck, or
+        /// bypassHeatCheckAndEagerCompile. Defaults to code.
+        /// </summary>
+        [DefaultValue("code")]
+        public string V8CacheOptions { get; set; } = "code";
+
+        /// <summary>
+        /// Whether to enable the remote module. This legacy option is retained for
+        /// compatibility; recent Electron versions no longer provide the remote module.
         /// </summary>
         [DefaultValue(false)]
         public bool EnableRemoteModule { get; set; } = false;

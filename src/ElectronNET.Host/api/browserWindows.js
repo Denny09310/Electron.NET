@@ -755,4 +755,3 @@ module.exports = (socket, app) => {
         electronSocket.emit("BrowserWindowClosed", ids);
     }
 };
-//# sourceMappingURL=browserWindows.js.map

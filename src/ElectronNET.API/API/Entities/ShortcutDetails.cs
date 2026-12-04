@@ -1,11 +1,11 @@
-﻿using System.Runtime.Versioning;
+using System.Runtime.Versioning;
 
 namespace ElectronNET.API.Entities
 {
     /// <summary>
     /// Structure of a shortcut.
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     [SupportedOSPlatform("windows")]
     public class ShortcutDetails
     {

@@ -1,16 +1,18 @@
-﻿using System.Runtime.Versioning;
+using System.Runtime.Versioning;
+using System.Text.Json.Serialization;
 
 namespace ElectronNET.API.Entities
 {
     /// <summary>
     /// Process metrics information.
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class ProcessMetric
     {
         /// <summary>
         /// Gets or sets the process id of the process.
         /// </summary>
+        [JsonPropertyName("pid")]
         public int PId { get; set; }
 
         /// <summary>

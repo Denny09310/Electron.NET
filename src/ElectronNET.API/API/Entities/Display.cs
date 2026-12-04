@@ -1,9 +1,9 @@
-﻿namespace ElectronNET.API.Entities
+namespace ElectronNET.API.Entities
 {
     /// <summary>
     /// 
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class Display
     {
         /// <summary>

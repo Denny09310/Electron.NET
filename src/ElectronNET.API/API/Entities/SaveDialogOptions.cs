@@ -1,4 +1,4 @@
-﻿using ElectronNET.API.Entities;
+using ElectronNET.API.Entities;
 using System.Runtime.Versioning;
 
 namespace ElectronNET.API
@@ -6,7 +6,7 @@ namespace ElectronNET.API
     /// <summary>
     /// Options for dialog.showSaveDialog / dialog.showSaveDialogSync.
     /// </summary>
-    /// <remarks>Up-to-date with Electron API 39.2</remarks>
+    /// <remarks>Up-to-date with Electron API 41</remarks>
     public class SaveDialogOptions
     {
         /// <summary>
