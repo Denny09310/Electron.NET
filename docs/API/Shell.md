@@ -151,7 +151,8 @@ Console.WriteLine($"Target: {details.Target}");
 
 ```csharp
 // Use with file dialog results
-var files = await Electron.Dialog.ShowOpenDialogAsync(window, options);
+var result = await Electron.Dialog.ShowOpenDialogAsync(window, options);
+var files = result.Canceled ? Array.Empty<string>() : result.FilePaths;
 if (files.Length > 0)
 {
     var selectedFile = files[0];

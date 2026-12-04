@@ -33,7 +33,7 @@ Components never call `Electron.*` directly. They inject `WindowService` / `Nati
 
 ### 2. Calls from Blazor to Electron are just .NET calls
 
-With Blazor Server, the component code runs in the same .NET process as the Electron.NET API. There is no extra IPC layer to build: a click handler can call `Electron.Dialog.ShowOpenDialogAsync(...)` (through the service) and then read the file with `File.ReadAllTextAsync`.
+With Blazor Server, the component code runs in the same .NET process as the Electron.NET API. There is no extra IPC layer to build: a click handler can call `Electron.Dialog.ShowOpenDialogAsync(...)` (through the service) and then read the selected path from `OpenDialogReturnValue.FilePaths` before calling `File.ReadAllTextAsync`.
 
 ### 3. Events from Electron to Blazor go through a singleton
 

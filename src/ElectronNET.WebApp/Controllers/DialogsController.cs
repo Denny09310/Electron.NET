@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using ElectronNET.API;
 using ElectronNET.API.Entities;
@@ -21,8 +22,8 @@ namespace ElectronNET.WebApp.Controllers
                     }
                     };
 
-                    string[] files = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
-                    Electron.IpcMain.Send(mainWindow, "select-directory-reply", files);
+                    var result = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
+                    Electron.IpcMain.Send(mainWindow, "select-directory-reply", result.Canceled ? Array.Empty<string>() : result.FilePaths);
                 });
 
                 Electron.IpcMain.On("error-dialog", (args) =>
@@ -58,7 +59,7 @@ namespace ElectronNET.WebApp.Controllers
                     };
 
                     var result = await Electron.Dialog.ShowSaveDialogAsync(mainWindow, options);
-                    Electron.IpcMain.Send(mainWindow, "save-dialog-reply", result);
+                    Electron.IpcMain.Send(mainWindow, "save-dialog-reply", result.Canceled ? string.Empty : result.FilePath);
                 });
             }
 

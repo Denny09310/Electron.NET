@@ -46,7 +46,8 @@ ipcRenderer.on("select-directory-reply", (sender, path) => {
         }
     };
 
-    string[] files = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
+    var result = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
+    string[] files = result.Canceled ? Array.Empty<string>() : result.FilePaths;
     Electron.IpcMain.Send(mainWindow, "select-directory-reply", files);
 });</code></pre>
                 </div>
@@ -168,7 +169,7 @@ ipcRenderer.on("save-dialog-reply", (sender, path) => {
     };
 
     var result = await Electron.Dialog.ShowSaveDialogAsync(mainWindow, options);
-    Electron.IpcMain.Send(mainWindow, "save-dialog-reply", result);
+    Electron.IpcMain.Send(mainWindow, "save-dialog-reply", result.Canceled ? string.Empty : result.FilePath);
 });</code></pre>
                 </div>
             </div>

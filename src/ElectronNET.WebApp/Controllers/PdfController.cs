@@ -24,7 +24,12 @@ namespace ElectronNET.WebApp.Controllers
                         new FileFilter { Name = "PDF", Extensions = new string[] { "pdf" } }
                         }
                     };
-                    var path = await Electron.Dialog.ShowSaveDialogAsync(mainWindow, saveOptions);
+                    var result = await Electron.Dialog.ShowSaveDialogAsync(mainWindow, saveOptions);
+                    if (result.Canceled || string.IsNullOrEmpty(result.FilePath))
+                    {
+                        return;
+                    }
+                    var path = result.FilePath;
 
                     if (await mainWindow.WebContents.PrintToPDFAsync(path))
                     {

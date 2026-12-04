@@ -1,7 +1,9 @@
 using ElectronNET.API.Entities;
+using ElectronNET.API.Serialization;
 using System;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ElectronNET.API
@@ -44,39 +46,86 @@ namespace ElectronNET.API
         /// </summary>
         /// <param name="browserWindow">The browserWindow argument allows the dialog to attach itself to a parent window, making it modal.</param>
         /// <param name="options"></param>
-        /// <returns>An array of file paths chosen by the user</returns>
-        public Task<string[]> ShowOpenDialogAsync(BrowserWindow browserWindow, OpenDialogOptions options)
+        /// <summary>
+        /// Shows an open dialog and returns the complete Electron result, including the
+        /// cancellation state and macOS security-scoped bookmarks.
+        /// </summary>
+        public Task<OpenDialogReturnValue> ShowOpenDialogAsync(BrowserWindow browserWindow, OpenDialogOptions options)
         {
-            var tcs = new TaskCompletionSource<string[]>();
-            var guid = Guid.NewGuid().ToString();
+            return ShowOpenDialogAsync(browserWindow?.Id, options);
+        }
 
-            BridgeConnector.Socket.Once<string[]>("showOpenDialogComplete" + guid, tcs.SetResult);
-            BridgeConnector.Socket.Emit("showOpenDialog",
-                browserWindow,
-                options,
-                guid);
+        /// <summary>Shows an open dialog without attaching it to a parent window.</summary>
+        public Task<OpenDialogReturnValue> ShowOpenDialogAsync(OpenDialogOptions options)
+        {
+            return ShowOpenDialogAsync((int?)null, options);
+        }
 
-            return tcs.Task;
+        private Task<OpenDialogReturnValue> ShowOpenDialogAsync(int? browserWindowId, OpenDialogOptions options)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            var completion = new TaskCompletionSource<OpenDialogReturnValue>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var requestId = Guid.NewGuid().ToString("N");
+            var responseEvent = "showOpenDialogComplete" + requestId;
+            BridgeConnector.Socket.Once<JsonElement>(responseEvent, payload =>
+            {
+                try
+                {
+                    completion.TrySetResult(payload.Deserialize<OpenDialogReturnValue>(ElectronJson.Options));
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
+                }
+            });
+            BridgeConnector.Socket.Emit("showOpenDialog", browserWindowId, options, requestId);
+            _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ =>
+            {
+                if (completion.TrySetException(new TimeoutException("Timed out while displaying the open dialog.")))
+                    BridgeConnector.Socket.Off(responseEvent);
+            }, TaskScheduler.Default);
+            return completion.Task;
         }
 
         /// <summary>
-        /// Dialog for save files.
+        /// Shows a save dialog and returns the complete Electron result, including the
+        /// cancellation state and macOS security-scoped bookmark.
         /// </summary>
-        /// <param name="browserWindow">The browserWindow argument allows the dialog to attach itself to a parent window, making it modal.</param>
-        /// <param name="options"></param>
-        /// <returns>Returns String, the path of the file chosen by the user, if a callback is provided it returns an empty string.</returns>
-        public Task<string> ShowSaveDialogAsync(BrowserWindow browserWindow, SaveDialogOptions options)
+        public Task<SaveDialogReturnValue> ShowSaveDialogAsync(BrowserWindow browserWindow, SaveDialogOptions options)
         {
-            var tcs = new TaskCompletionSource<string>();
-            var guid = Guid.NewGuid().ToString();
+            return ShowSaveDialogAsync(browserWindow?.Id, options);
+        }
 
-            BridgeConnector.Socket.Once<string>("showSaveDialogComplete" + guid, tcs.SetResult);
-            BridgeConnector.Socket.Emit("showSaveDialog",
-                browserWindow,
-                options,
-                guid);
+        /// <summary>Shows a save dialog without attaching it to a parent window.</summary>
+        public Task<SaveDialogReturnValue> ShowSaveDialogAsync(SaveDialogOptions options)
+        {
+            return ShowSaveDialogAsync((int?)null, options);
+        }
 
-            return tcs.Task;
+        private Task<SaveDialogReturnValue> ShowSaveDialogAsync(int? browserWindowId, SaveDialogOptions options)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            var completion = new TaskCompletionSource<SaveDialogReturnValue>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var requestId = Guid.NewGuid().ToString("N");
+            var responseEvent = "showSaveDialogComplete" + requestId;
+            BridgeConnector.Socket.Once<JsonElement>(responseEvent, payload =>
+            {
+                try
+                {
+                    completion.TrySetResult(payload.Deserialize<SaveDialogReturnValue>(ElectronJson.Options));
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
+                }
+            });
+            BridgeConnector.Socket.Emit("showSaveDialog", browserWindowId, options, requestId);
+            _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ =>
+            {
+                if (completion.TrySetException(new TimeoutException("Timed out while displaying the save dialog.")))
+                    BridgeConnector.Socket.Off(responseEvent);
+            }, TaskScheduler.Default);
+            return completion.Task;
         }
 
         /// <summary>
@@ -130,39 +179,78 @@ namespace ElectronNET.API
         /// <returns>The API call will be asynchronous and the result will be passed via MessageBoxResult.</returns>
         public Task<MessageBoxResult> ShowMessageBoxAsync(BrowserWindow browserWindow, MessageBoxOptions messageBoxOptions)
         {
-            var tcs = new TaskCompletionSource<MessageBoxResult>();
-            var guid = Guid.NewGuid().ToString();
+            return ShowMessageBoxAsync(browserWindow, messageBoxOptions, CancellationToken.None);
+        }
 
-            BridgeConnector.Socket.Once<JsonElement>("showMessageBoxComplete" + guid, (args) =>
+        /// <summary>
+        /// Shows a message box that can be cancelled using a .NET cancellation token.
+        /// Cancellation is forwarded to Electron's AbortSignal option.
+        /// </summary>
+        /// <param name="browserWindow">Optional owner window for the modal dialog.</param>
+        /// <param name="messageBoxOptions">Options for the message box.</param>
+        /// <param name="cancellationToken">Token that aborts the native message box.</param>
+        /// <returns>The selected button and checkbox state.</returns>
+        public Task<MessageBoxResult> ShowMessageBoxAsync(BrowserWindow browserWindow, MessageBoxOptions messageBoxOptions, CancellationToken cancellationToken)
+        {
+            if (messageBoxOptions == null) throw new ArgumentNullException(nameof(messageBoxOptions));
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var tcs = new TaskCompletionSource<MessageBoxResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var guid = Guid.NewGuid().ToString("N");
+            var responseEvent = "showMessageBoxComplete" + guid;
+
+            BridgeConnector.Socket.Once<JsonElement>(responseEvent, args =>
             {
-                // args is [response:int, checkboxChecked:boolean]
-                var arr = args.EnumerateArray();
-                var e = arr.GetEnumerator();
-                e.MoveNext();
-                var response = e.Current.GetInt32();
-                e.MoveNext();
-                var checkbox = e.Current.GetBoolean();
-
-                tcs.SetResult(new MessageBoxResult
+                try
                 {
-                    Response = response,
-                    CheckboxChecked = checkbox
-                });
+                    var e = args.EnumerateArray();
+                    e.MoveNext();
+                    var response = e.Current.GetInt32();
+                    e.MoveNext();
+                    var checkbox = e.Current.GetBoolean();
+
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        tcs.TrySetCanceled(cancellationToken);
+                    }
+                    else
+                    {
+                        tcs.TrySetResult(new MessageBoxResult
+                        {
+                            Response = response,
+                            CheckboxChecked = checkbox
+                        });
+                    }
+                }
+                catch (Exception exception)
+                {
+                    tcs.TrySetException(exception);
+                }
             });
 
-            if (browserWindow == null)
+            BridgeConnector.Socket.Emit("showMessageBox", browserWindow?.Id, messageBoxOptions, guid, cancellationToken.CanBeCanceled);
+
+            if (cancellationToken.CanBeCanceled)
             {
-                BridgeConnector.Socket.Emit("showMessageBox", messageBoxOptions, guid);
-            }
-            else
-            {
-                BridgeConnector.Socket.Emit("showMessageBox",
-                    browserWindow,
-                    messageBoxOptions,
-                    guid);
+                var registration = cancellationToken.Register(() =>
+                    BridgeConnector.Socket.Emit("abort-showMessageBox", guid));
+
+                _ = tcs.Task.ContinueWith(_ => registration.Dispose(), TaskScheduler.Default);
             }
 
             return tcs.Task;
+        }
+
+        /// <summary>Shows a message box with cancellation support.</summary>
+        public Task<MessageBoxResult> ShowMessageBoxAsync(MessageBoxOptions messageBoxOptions, CancellationToken cancellationToken)
+        {
+            return ShowMessageBoxAsync(null, messageBoxOptions, cancellationToken);
+        }
+
+        /// <summary>Shows a message box for the supplied message with cancellation support.</summary>
+        public Task<MessageBoxResult> ShowMessageBoxAsync(string message, CancellationToken cancellationToken)
+        {
+            return ShowMessageBoxAsync(null, new MessageBoxOptions(message), cancellationToken);
         }
 
         /// <summary>

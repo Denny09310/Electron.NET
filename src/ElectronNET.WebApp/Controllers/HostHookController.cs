@@ -21,7 +21,8 @@ namespace ElectronNET.WebApp.Controllers
                             OpenDialogProperty.openDirectory
                         }
                     };
-                    var folderPath = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
+                    var folderResult = await Electron.Dialog.ShowOpenDialogAsync(mainWindow, options);
+                    var folderPath = folderResult.Canceled ? null : folderResult.FilePaths.FirstOrDefault();
 
                     var resultFromTypeScript = await Electron.HostHook.CallAsync<string>("create-excel-file", folderPath);
                     Electron.IpcMain.Send(mainWindow, "excel-file-created", resultFromTypeScript);

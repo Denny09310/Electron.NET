@@ -50,7 +50,7 @@ Shows a message box, it will block the process until the message box is closed. 
 
 The API call will be asynchronous and the result will be passed via MessageBoxResult.
 
-#### 🧊 `Task<string[]> ShowOpenDialogAsync(BrowserWindow browserWindow, OpenDialogOptions options)`
+#### 🧊 `Task<OpenDialogReturnValue> ShowOpenDialogAsync(BrowserWindow browserWindow, OpenDialogOptions options)`
 Note: On Windows and Linux an open dialog can not be both a file selector and a directory selector, so if you set properties to ['openFile', 'openDirectory'] on these platforms, a directory selector will be shown.
 
 **Parameters:**
@@ -59,9 +59,12 @@ Note: On Windows and Linux an open dialog can not be both a file selector and a 
 
 **Returns:**
 
-An array of file paths chosen by the user
+The complete dialog result, including cancellation state, selected file paths, and security-scoped bookmarks.
 
-#### 🧊 `Task<string> ShowSaveDialogAsync(BrowserWindow browserWindow, SaveDialogOptions options)`
+#### 🧊 `Task<OpenDialogReturnValue> ShowOpenDialogAsync(OpenDialogOptions options)`
+Shows an open dialog without attaching it to a parent window.
+
+#### 🧊 `Task<SaveDialogReturnValue> ShowSaveDialogAsync(BrowserWindow browserWindow, SaveDialogOptions options)`
 Dialog for save files.
 
 **Parameters:**
@@ -70,7 +73,10 @@ Dialog for save files.
 
 **Returns:**
 
-Returns String, the path of the file chosen by the user, if a callback is provided it returns an empty string.
+The complete dialog result, including cancellation state, selected path, and security-scoped bookmark.
+
+#### 🧊 `Task<SaveDialogReturnValue> ShowSaveDialogAsync(SaveDialogOptions options)`
+Shows a save dialog without attaching it to a parent window.
 
 #### 🧊 `void ShowErrorBox(string title, string content)`
 Displays a modal dialog that shows an error message.
@@ -100,17 +106,19 @@ On macOS, this displays a modal dialog that shows a message and certificate info
 
 ```csharp
 // Open multiple files
-var files = await Electron.Dialog.ShowOpenDialogAsync(window, new OpenDialogOptions
+var openResult = await Electron.Dialog.ShowOpenDialogAsync(window, new OpenDialogOptions
 {
     Properties = new[] { OpenDialogProperty.OpenFile, OpenDialogProperty.MultiSelections }
 });
+var files = openResult.Canceled ? Array.Empty<string>() : openResult.FilePaths;
 
 // Save with custom extension
-var path = await Electron.Dialog.ShowSaveDialogAsync(window, new SaveDialogOptions
+var saveResult = await Electron.Dialog.ShowSaveDialogAsync(window, new SaveDialogOptions
 {
     DefaultPath = "backup.json",
     Filters = new[] { new FileFilter { Name = "JSON", Extensions = new[] { "json" } } }
 });
+var path = saveResult.Canceled ? null : saveResult.FilePath;
 ```
 
 ### User Confirmation

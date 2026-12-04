@@ -27,7 +27,7 @@ public sealed class NativeService
             return null;
         }
 
-        var files = await Electron.Dialog.ShowOpenDialogAsync(window, new OpenDialogOptions
+        var result = await Electron.Dialog.ShowOpenDialogAsync(window, new OpenDialogOptions
         {
             Title = "Open a text file",
             Properties = [OpenDialogProperty.openFile],
@@ -38,12 +38,12 @@ public sealed class NativeService
             ],
         });
 
-        if (files is not { Length: > 0 })
+        if (result.Canceled || result.FilePaths is not { Length: > 0 })
         {
             return null;
         }
 
-        var path = files[0];
+        var path = result.FilePaths[0];
         var content = await File.ReadAllTextAsync(path);
         return (path, content);
     }
